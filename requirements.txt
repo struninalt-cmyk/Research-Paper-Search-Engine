@@ -1,0 +1,5 @@
+pymupdf
+rank-bm25
+sentence-transformers
+fastapi
+uvicorn
