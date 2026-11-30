@@ -1,10 +1,7 @@
 """
 pdf_processing.py
 Reads PDFs and splits their text into small, searchable "chunks".
-
-Why chunks? A whole paper is too big to rank as one unit. If someone searches
-"attention mechanism", we want to return the exact page/passage that talks about
-it, not just "somewhere in this 20-page paper".
+Allows for a direct passage with keyword to be returned.
 """
 
 from dataclasses import dataclass
