@@ -1,9 +1,22 @@
 """
 pdf_processing.py
 Reads PDFs and splits their text into small, searchable "chunks".
-Allows for a direct passage with keyword to be returned.
+
+Why chunks? A whole paper is too big to rank as one unit. If someone searches
+"attention mechanism", we want to return the exact page/passage that talks about
+it, not just "somewhere in this 20-page paper".
+
+Cleaning steps (added after testing on real papers):
+1. Skip the References/Bibliography section. Citation lists are packed with
+   titles like "Proceedings of the Conference on Artificial Intelligence", so
+   they matched almost every broad query without being relevant. Appendices
+   that come AFTER the references are kept, since they contain real content.
+2. Remove running headers/footers: lines like the paper title that repeat at
+   the top of every page and would make every page match the title's words.
 """
 
+import re
+from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -20,18 +33,64 @@ class Chunk:
     text: str       # the actual text of this chunk
 
 
+# Regular expressions ("regex") describe text patterns. re.IGNORECASE makes them case-insensitive.
+# Matches a heading line like "References", "REFERENCES", "7 References", "Bibliography".
+REFERENCES_HEADING = re.compile(r"(\d+\.?\s*)?(references|bibliography)", re.IGNORECASE)
+# Matches the start of an appendix: "Appendix", "Appendices", "Supplementary Material",
+# a line that is just a section letter like "A" or "B.", or a numbered one like "A.1 Proof of ...".
+APPENDIX_HEADING = re.compile(
+    r"(appendix|appendices|supplementary material).*"
+    r"|[A-H]\.?"
+    r"|[A-H]\.\d+\.?\s+[A-Z].*",
+    re.IGNORECASE,
+)
+
+
 def extract_pages(pdf_path: Path) -> list[tuple[int, str]]:
-    """Return a list of (page_number, page_text) for one PDF."""
-    pages = []
+    """Return a list of (page_number, cleaned_page_text) for one PDF."""
     # "with" automatically closes the file when the block ends,
     # like try-with-resources in Java or RAII in C++.
     with pymupdf.open(pdf_path) as doc:
-        # enumerate() gives (index, item) pairs, so no manual counter needed.
-        for i, page in enumerate(doc, start=1):
-            text = page.get_text()
-            if text.strip():            # skip blank pages
-                pages.append((i, text))
+        raw_pages = [page.get_text() for page in doc]
+
+    repeated = find_repeated_lines(raw_pages)
+
+    pages = []
+    in_references = False
+    # enumerate() gives (index, item) pairs, so no manual counter needed.
+    for page_num, raw_text in enumerate(raw_pages, start=1):
+        kept_lines = []
+        for line in raw_text.splitlines():
+            stripped = line.strip()
+            if stripped in repeated:
+                continue
+            # fullmatch = the WHOLE line must match, not just part of it.
+            if not in_references and REFERENCES_HEADING.fullmatch(stripped):
+                in_references = True
+                continue
+            if in_references and APPENDIX_HEADING.fullmatch(stripped):
+                in_references = False      # appendix starts: keep text again
+            if not in_references:
+                kept_lines.append(line)
+        text = "\n".join(kept_lines)
+        if text.strip():                    # skip pages with nothing left
+            pages.append((page_num, text))
     return pages
+
+
+def find_repeated_lines(raw_pages: list[str]) -> set[str]:
+    """Find header/footer lines: the same line appearing on at least half the pages."""
+    if len(raw_pages) < 4:
+        return set()
+    counts = Counter()   # Counter is a dict that counts things, like HashMap<String, Integer>
+    for text in raw_pages:
+        # set() so a line repeated within one page only counts once for that page
+        unique_lines = {line.strip() for line in text.splitlines()}
+        # Ignore very short lines (page numbers, single letters) so we don't
+        # accidentally remove something like an appendix heading "A".
+        counts.update(line for line in unique_lines if len(line) > 15)
+    threshold = len(raw_pages) / 2
+    return {line for line, n in counts.items() if n >= threshold}
 
 
 def split_into_chunks(text: str, chunk_size: int = 200, overlap: int = 50) -> list[str]:
