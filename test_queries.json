@@ -1,0 +1,399 @@
+[
+  {
+    "id": 1,
+    "query": "OKF-indexed retrieval uses fewer context tokens than full history",
+    "type": "exact",
+    "paper": "2611.34576v1.pdf",
+    "pages": [
+      1,
+      2,
+      7,
+      8
+    ]
+  },
+  {
+    "id": 2,
+    "query": "recruiter asks the assistant to look for candidates in a different city",
+    "type": "paraphrase",
+    "paper": "2611.34576v1.pdf",
+    "pages": [
+      9,
+      10
+    ]
+  },
+  {
+    "id": 3,
+    "query": "Procedure Memory reduces conversational turns",
+    "type": "exact",
+    "paper": "2611.34576v1.pdf",
+    "pages": [
+      1,
+      2,
+      7,
+      8
+    ]
+  },
+  {
+    "id": 4,
+    "query": "Protected FisherGate HumanEval pass@1 on DeepSeek-R1",
+    "type": "exact",
+    "paper": "2611.34612v1.pdf",
+    "pages": [
+      1,
+      2,
+      13
+    ]
+  },
+  {
+    "id": 5,
+    "query": "how accurate is the automatic choice of which modification to apply, versus a big chatbot",
+    "type": "paraphrase",
+    "paper": "2611.34612v1.pdf",
+    "pages": [
+      1,
+      8,
+      9
+    ]
+  },
+  {
+    "id": 6,
+    "query": "ImageNet-C corruption severity breakdown on DINOv2",
+    "type": "exact",
+    "paper": "2611.34612v1.pdf",
+    "pages": [
+      7,
+      8,
+      9,
+      14,
+      27
+    ]
+  },
+  {
+    "id": 7,
+    "query": "throwing out obviously broken versions right away with a fast sanity check",
+    "type": "paraphrase",
+    "paper": "2611.34624v1.pdf",
+    "pages": [
+      1,
+      2,
+      4,
+      5,
+      6,
+      10,
+      21,
+      25
+    ]
+  },
+  {
+    "id": 8,
+    "query": "HoMe optimizer agent system prompt",
+    "type": "exact",
+    "paper": "2611.34624v1.pdf",
+    "pages": [
+      26
+    ]
+  },
+  {
+    "id": 9,
+    "query": "saving snapshots of what the assistant remembered after every chat to find where things broke",
+    "type": "paraphrase",
+    "paper": "2611.34624v1.pdf",
+    "pages": [
+      1,
+      3,
+      5,
+      10
+    ]
+  },
+  {
+    "id": 10,
+    "query": "small language agents with fewer than 50 million parameters",
+    "type": "exact",
+    "paper": "2611.34635v1.pdf",
+    "pages": [
+      1,
+      3,
+      5
+    ]
+  },
+  {
+    "id": 11,
+    "query": "bot requests more details from a person before tidying up the house",
+    "type": "paraphrase",
+    "paper": "2611.34635v1.pdf",
+    "pages": [
+      1,
+      2,
+      6,
+      8,
+      17
+    ]
+  },
+  {
+    "id": 12,
+    "query": "after copying the teacher, the agent keeps improving through trial and error with rewards",
+    "type": "paraphrase",
+    "paper": "2611.34635v1.pdf",
+    "pages": [
+      1,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      17,
+      18
+    ]
+  },
+  {
+    "id": 13,
+    "query": "time limit for each scientific task",
+    "type": "paraphrase",
+    "paper": "2611.34646v1.pdf",
+    "pages": [
+      1,
+      2,
+      5,
+      7,
+      9,
+      11,
+      12,
+      13,
+      14,
+      17,
+      21
+    ]
+  },
+  {
+    "id": 14,
+    "query": "AI agent took first place in the AtCoder Heuristic Contest",
+    "type": "exact",
+    "paper": "2611.34646v1.pdf",
+    "pages": [
+      2
+    ]
+  },
+  {
+    "id": 15,
+    "query": "GPT-6.1 Sol run on structural breaks in time series",
+    "type": "exact",
+    "paper": "2611.34646v1.pdf",
+    "pages": [
+      10,
+      12,
+      21
+    ]
+  },
+  {
+    "id": 16,
+    "query": "making new driving situations for testing by placing people into rebuilt copies of real streets",
+    "type": "paraphrase",
+    "paper": "2611.34698v1.pdf",
+    "pages": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      12,
+      14,
+      15,
+      17,
+      18
+    ]
+  },
+  {
+    "id": 17,
+    "query": "DAgger-style closed-loop post-training procedure",
+    "type": "exact",
+    "paper": "2611.34698v1.pdf",
+    "pages": [
+      17
+    ]
+  },
+  {
+    "id": 18,
+    "query": "groups without lots of cars on the road to gather mistakes from",
+    "type": "paraphrase",
+    "paper": "2611.34698v1.pdf",
+    "pages": [
+      1,
+      2
+    ]
+  },
+  {
+    "id": 19,
+    "query": "predicting what happens next for newcomers with almost no past records",
+    "type": "paraphrase",
+    "paper": "2611.34708v1.pdf",
+    "pages": [
+      1,
+      3,
+      4,
+      5,
+      7,
+      10,
+      11,
+      12
+    ]
+  },
+  {
+    "id": 20,
+    "query": "soft residual alignment in the evidence adapter",
+    "type": "exact",
+    "paper": "2611.34708v1.pdf",
+    "pages": [
+      1,
+      2,
+      6
+    ]
+  },
+  {
+    "id": 21,
+    "query": "endpoint role asymmetry in online memory models",
+    "type": "exact",
+    "paper": "2611.34708v1.pdf",
+    "pages": [
+      1,
+      2,
+      3,
+      7
+    ]
+  },
+  {
+    "id": 22,
+    "query": "Conway leading numbers for coin pattern waiting time",
+    "type": "exact",
+    "paper": "2611.34751v1.pdf",
+    "pages": [
+      1,
+      2,
+      3,
+      7,
+      8,
+      15
+    ]
+  },
+  {
+    "id": 23,
+    "query": "is telling the model the underlying math more useful than giving it sample solutions",
+    "type": "paraphrase",
+    "paper": "2611.34751v1.pdf",
+    "pages": [
+      1,
+      2,
+      3,
+      4,
+      10,
+      13
+    ]
+  },
+  {
+    "id": 24,
+    "query": "training-data contamination of benchmark results",
+    "type": "exact",
+    "paper": "2611.34751v1.pdf",
+    "pages": [
+      4,
+      11,
+      15
+    ]
+  },
+  {
+    "id": 25,
+    "query": "version confusion when both revised and superseded facts are stored",
+    "type": "exact",
+    "paper": "2611.34762v1.pdf",
+    "pages": [
+      1,
+      6,
+      8
+    ]
+  },
+  {
+    "id": 26,
+    "query": "the AI sticks with an old belief from training even though the correct note was given to it",
+    "type": "paraphrase",
+    "paper": "2611.34762v1.pdf",
+    "pages": [
+      1,
+      2,
+      3,
+      5,
+      6,
+      8,
+      9,
+      10,
+      18
+    ]
+  },
+  {
+    "id": 27,
+    "query": "activation steering vectors decide whether to adopt the memory",
+    "type": "exact",
+    "paper": "2611.34762v1.pdf",
+    "pages": [
+      1,
+      2,
+      3,
+      5,
+      6,
+      14
+    ]
+  },
+  {
+    "id": 28,
+    "query": "Schema Descent for graph schemas",
+    "type": "exact",
+    "paper": "Masahiro Kato.pdf",
+    "pages": [
+      1,
+      2,
+      3,
+      7,
+      9,
+      15,
+      18,
+      19,
+      22
+    ]
+  },
+  {
+    "id": 29,
+    "query": "accept an update to the stored information only if the error drops",
+    "type": "paraphrase",
+    "paper": "Masahiro Kato.pdf",
+    "pages": [
+      1,
+      2,
+      7
+    ]
+  },
+  {
+    "id": 30,
+    "query": "budgeted maximum coverage and submodular union measure",
+    "type": "exact",
+    "paper": "Masahiro Kato.pdf",
+    "pages": [
+      21,
+      22
+    ]
+  },
+  {
+    "id": 31,
+    "query": "do the learned structures help or hurt on queries a person wrote by hand",
+    "type": "paraphrase",
+    "paper": "Masahiro Kato.pdf",
+    "pages": [
+      1,
+      2,
+      12,
+      13,
+      14,
+      15
+    ]
+  }
+]
