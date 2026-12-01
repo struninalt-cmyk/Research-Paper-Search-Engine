@@ -3,7 +3,10 @@ evaluate.py
 Measures how well each search method finds the right answer, using a fixed
 set of test queries whose correct paper and pages are known in advance.
 
-Run with:  python evaluate.py
+Run with:
+    python evaluate.py                        (compare all three methods)
+    python evaluate.py --keyword-weight 0.3   (use a different hybrid weight)
+    python evaluate.py --sweep                (also test hybrid weights 0.0 to 1.0)
 Results are printed and also saved to results.md (ready to paste into the README).
 
 Metrics (all between 0 and 1, higher is better):
@@ -18,10 +21,11 @@ A result counts as correct when it comes from the expected paper AND from one
 of the pages listed for that query in test_queries.json.
 """
 
+import argparse
 import json
 from pathlib import Path
 
-from hybrid_search import HybridSearcher
+from hybrid_search import DEFAULT_KEYWORD_WEIGHT, HybridSearcher
 from keyword_search import KeywordSearcher
 from pdf_processing import load_papers
 from semantic_search import SemanticSearcher
@@ -82,14 +86,41 @@ def markdown_table(title, results_by_method, query_filter=lambda q: True):
     return "\n".join(lines)
 
 
+def weight_sweep(keyword, semantic, queries):
+    """Try hybrid search with keyword weights from 0.0 (AI only) to 1.0 (keyword only)."""
+    lines = [
+        "### Hybrid weight sweep (MRR)",
+        "",
+        "Keyword weight 0.0 = AI search only, 1.0 = keyword search only, 0.5 = equal (standard RRF).",
+        "",
+        "| Keyword weight | All | Exact-term | Paraphrased | Hit@5 (all) |",
+        "|---|---|---|---|---|",
+    ]
+    for i in range(11):
+        w = i / 10
+        rows = score_method(HybridSearcher(keyword, semantic, keyword_weight=w).search, queries)
+        all_m = summarize(rows)
+        exact = summarize([r for r in rows if r["query"]["type"] == "exact"])
+        para = summarize([r for r in rows if r["query"]["type"] == "paraphrase"])
+        lines.append(f"| {w:.1f} | {all_m['MRR']:.2f} | {exact['MRR']:.2f} | {para['MRR']:.2f} | {all_m['Hit@5']:.2f} |")
+    return "\n".join(lines)
+
+
 def main():
+    parser = argparse.ArgumentParser(description="Evaluate the search methods.")
+    parser.add_argument("--keyword-weight", type=float, default=DEFAULT_KEYWORD_WEIGHT,
+                        help="hybrid weight for keyword search, 0.0 to 1.0")
+    parser.add_argument("--sweep", action="store_true",
+                        help="also test hybrid keyword weights from 0.0 to 1.0")
+    args = parser.parse_args()
+
     queries = json.loads(QUERIES_FILE.read_text(encoding="utf-8"))
     chunks = load_papers(PAPERS_DIR)
     print(f"\nIndexed {len(chunks)} chunks. Running {len(queries)} test queries...\n")
 
     keyword = KeywordSearcher(chunks)
     semantic = SemanticSearcher(chunks)
-    hybrid = HybridSearcher(keyword, semantic)
+    hybrid = HybridSearcher(keyword, semantic, keyword_weight=args.keyword_weight)
 
     # A dict that maps a method's name to its search function.
     # Passing functions around like values is normal in Python
@@ -97,7 +128,7 @@ def main():
     methods = {
         "Keyword (BM25)": keyword.search,
         "Semantic (AI)": semantic.search,
-        "Hybrid (RRF)": hybrid.search,
+        f"Hybrid (RRF, keyword weight {args.keyword_weight:.1f})": hybrid.search,
     }
     results = {name: score_method(fn, queries) for name, fn in methods.items()}
 
@@ -127,6 +158,10 @@ def main():
             got = f"{r['top'].paper} p.{r['top'].page}" if r["top"] else "no results"
             misses.append(f"- #{q['id']} \"{q['query']}\" (expected {q['paper']}; top result: {got})")
         misses.append("")
+
+    if args.sweep:
+        print("Running weight sweep...")
+        misses += [weight_sweep(keyword, semantic, queries), ""]
 
     text = "\n".join(report + misses)
     print(text)
