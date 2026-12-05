@@ -25,12 +25,21 @@ CACHE_DIR = Path("cache")
 
 
 def _fingerprint(chunks: list[Chunk]) -> str:
-    """A short ID that changes whenever the set of chunks changes.
-    Used to know when the saved embeddings are out of date."""
+    """A short ID that changes whenever these chunks change.
+    Used to know when saved embeddings are out of date."""
     h = hashlib.sha256(MODEL_NAME.encode())
     for c in chunks:
         h.update(f"{c.paper}|{c.page}|{c.text}".encode())
     return h.hexdigest()[:16]
+
+
+def _group_by_paper(chunks: list[Chunk]) -> dict[str, list[int]]:
+    """Map each paper name to the positions of its chunks in the list."""
+    groups: dict[str, list[int]] = {}
+    for i, c in enumerate(chunks):
+        # setdefault: get the list for this key, creating an empty one first if needed.
+        groups.setdefault(c.paper, []).append(i)
+    return groups
 
 
 class SemanticSearcher:
@@ -51,19 +60,32 @@ class SemanticSearcher:
         )
 
     def _load_or_build_embeddings(self) -> np.ndarray:
+        """Embed every chunk, reusing saved results.
+        Embeddings are cached PER PAPER, so adding one new paper only embeds
+        that paper instead of re-embedding the whole collection."""
         CACHE_DIR.mkdir(exist_ok=True)
-        cache_file = CACHE_DIR / f"embeddings_{_fingerprint(self.chunks)}.npy"
-        if cache_file.exists():
-            print("Loaded saved embeddings.")
-            return np.load(cache_file)
-        print(f"Embedding {len(self.chunks)} chunks (first run only, may take a minute)...")
-        embeddings = self._embed([c.text for c in self.chunks])
-        np.save(cache_file, embeddings)
-        return embeddings
+        if not self.chunks:
+            return np.zeros((0, 384), dtype=np.float32)
+
+        rows: list = [None] * len(self.chunks)
+        for paper, positions in _group_by_paper(self.chunks).items():
+            paper_chunks = [self.chunks[i] for i in positions]
+            cache_file = CACHE_DIR / f"{_fingerprint(paper_chunks)}.npy"
+            if cache_file.exists():
+                vectors = np.load(cache_file)
+            else:
+                print(f"Embedding {paper} ({len(paper_chunks)} chunks)...")
+                vectors = self._embed([c.text for c in paper_chunks])
+                np.save(cache_file, vectors)
+            for i, vec in zip(positions, vectors):   # zip pairs up two lists element by element
+                rows[i] = vec
+        return np.vstack(rows)   # stack the rows into one (num_chunks x 384) matrix
 
     def search(self, query: str, top_k: int = 5) -> list[tuple[Chunk, float]]:
         """Return the top_k (chunk, similarity) pairs, best first.
         Similarity is between -1 and 1; higher means closer in meaning."""
+        if len(self.chunks) == 0:
+            return []
         query_vec = self._embed([query])[0]
         # One matrix-vector multiply scores every chunk at once:
         # (num_chunks x 384) @ (384,) -> (num_chunks,)

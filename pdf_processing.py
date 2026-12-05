@@ -78,6 +78,37 @@ def extract_pages(pdf_path: Path) -> list[tuple[int, str]]:
     return pages
 
 
+def extract_title(pdf_path: Path) -> str:
+    """Best guess at a paper's title, falling back to the file name."""
+    with pymupdf.open(pdf_path) as doc:
+        # 1. Most PDFs store a title in their metadata.
+        meta_title = " ".join((doc.metadata or {}).get("title", "").split())
+        if len(meta_title) > 10 and not meta_title.lower().startswith(("untitled", "microsoft word")) \
+                and not meta_title.lower().endswith(".pdf"):
+            return meta_title
+
+        # 2. Otherwise, take the largest text in the top half of page 1.
+        if len(doc) == 0:
+            return pdf_path.stem
+        page = doc[0]
+        lines = []   # (largest font size in the line, distance from top, full line text)
+        for block in page.get_text("dict")["blocks"]:
+            for line in block.get("lines", []):
+                text = "".join(span["text"] for span in line["spans"]).strip()
+                top = line["bbox"][1]
+                if text and top < page.rect.height / 2 and not text.startswith("arXiv:"):
+                    lines.append((max(span["size"] for span in line["spans"]), top, text))
+    if not lines:
+        return pdf_path.stem
+    biggest = max(size for size, _, _ in lines)
+    # Keep every line containing (nearly) the biggest text, top to bottom, since
+    # titles often wrap onto several lines. Using whole lines also handles
+    # small-caps titles, where only the first letter of each word is large.
+    title_parts = [text for size, top, text in sorted(lines, key=lambda l: l[1]) if size >= biggest - 0.5]
+    title = " ".join(" ".join(title_parts).split())
+    return title if len(title) > 3 else pdf_path.stem
+
+
 def find_repeated_lines(raw_pages: list[str]) -> set[str]:
     """Find header/footer lines: the same line appearing on at least half the pages."""
     if len(raw_pages) < 4:
@@ -111,13 +142,19 @@ def split_into_chunks(text: str, chunk_size: int = 200, overlap: int = 50) -> li
     return chunks
 
 
+def chunk_paper(pdf_path: Path) -> list[Chunk]:
+    """Read one PDF and return its chunks."""
+    chunks = []
+    for page_num, page_text in extract_pages(pdf_path):
+        for piece in split_into_chunks(page_text):
+            chunks.append(Chunk(paper=pdf_path.name, page=page_num, text=piece))
+    return chunks
+
+
 def load_papers(folder: Path) -> list[Chunk]:
     """Read every PDF in `folder` and return all chunks from all papers."""
     all_chunks = []
-    pdf_files = sorted(folder.glob("*.pdf"))
-    for pdf_path in pdf_files:
-        for page_num, page_text in extract_pages(pdf_path):
-            for piece in split_into_chunks(page_text):
-                all_chunks.append(Chunk(paper=pdf_path.name, page=page_num, text=piece))
+    for pdf_path in sorted(folder.glob("*.pdf")):
+        all_chunks.extend(chunk_paper(pdf_path))   # extend = addAll() in Java
         print(f"Loaded {pdf_path.name}")   # f-strings: like String.format, but inline
     return all_chunks

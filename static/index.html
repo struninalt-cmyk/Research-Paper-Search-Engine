@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paper Search</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%231f5f5b'/><circle cx='14' cy='14' r='6.5' fill='none' stroke='white' stroke-width='3'/><path d='M19 19l6 6' stroke='white' stroke-width='3' stroke-linecap='round'/></svg>">
+<style>
+  :root {
+    --paper: #f7f5f0;
+    --card: #ffffff;
+    --ink: #1d1f23;
+    --muted: #6b6f76;
+    --line: #e3e0d8;
+    --accent: #1f5f5b;
+    --accent-soft: #e4efed;
+    --mark: #fbe7a1;
+    --error: #a3352b;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); line-height: 1.5; }
+
+  header { padding: 28px 32px 20px; border-bottom: 1px solid var(--line); display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+  header h1 { font-family: var(--serif); font-weight: 600; font-size: 28px; margin: 0; letter-spacing: -0.01em; }
+  header .stats { color: var(--muted); font-size: 14px; }
+
+  .layout { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 32px; padding: 24px 32px 48px; max-width: 1200px; }
+  @media (max-width: 800px) {
+    .layout { grid-template-columns: minmax(0, 1fr); padding: 16px; gap: 24px; }
+    header { padding: 20px 16px 14px; }
+    aside { order: 2; }
+    .search-row input { min-width: 0; font-size: 16px; }
+    .search-row button { padding: 0 16px; }
+    .result { padding: 14px 16px; }
+    .result-head { flex-direction: column; gap: 2px; }
+  }
+
+  aside h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 0 0 10px; font-weight: 600; }
+  .dropzone { border: 1.5px dashed var(--line); border-radius: 10px; padding: 18px; text-align: center; color: var(--muted); font-size: 14px; cursor: pointer; background: var(--card); transition: border-color .15s, background .15s; }
+  .dropzone:hover, .dropzone.over { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+  .dropzone input { display: none; }
+  .upload-status { font-size: 13px; margin-top: 8px; min-height: 20px; }
+  .upload-status.error { color: var(--error); }
+  .paper-list { list-style: none; padding: 0; margin: 24px 0 0; font-size: 14px; }
+  .paper-list li { padding: 9px 0; border-bottom: 1px solid var(--line); }
+  .paper-list a { color: var(--ink); text-decoration: none; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.35; }
+  .paper-list a:hover { color: var(--accent); }
+  .paper-list .count { color: var(--muted); font-size: 12px; }
+
+  .search-row { display: flex; gap: 10px; }
+  .search-row input { flex: 1; font: inherit; font-size: 17px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); outline: none; }
+  .search-row input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .search-row button { font: inherit; font-weight: 600; padding: 0 22px; border: 0; border-radius: 10px; background: var(--accent); color: white; cursor: pointer; }
+  .search-row button:disabled { opacity: .6; cursor: default; }
+
+  .modes { display: inline-flex; margin: 14px 0 6px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--card); }
+  .modes label { font-size: 14px; padding: 6px 14px; cursor: pointer; border-right: 1px solid var(--line); }
+  .modes label:last-child { border-right: 0; }
+  .modes input { display: none; }
+  .modes label:has(input:checked) { background: var(--accent); color: white; }
+  .mode-hint { font-size: 13px; color: var(--muted); margin: 0 0 18px; }
+
+  .message { color: var(--muted); padding: 24px 0; }
+  .result { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 20px; margin-bottom: 12px; }
+  .result-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 6px; }
+  .result-title { font-family: var(--serif); font-size: 17px; font-weight: 600; line-height: 1.3; }
+  .result-file { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+  .result-meta { font-size: 13px; color: var(--muted); white-space: nowrap; }
+  .result-text { font-size: 15px; color: #33363b; margin: 0 0 10px; }
+  .result-text mark { background: var(--mark); color: inherit; padding: 0 1px; border-radius: 2px; }
+  .result-actions { display: flex; gap: 18px; align-items: center; }
+  .toggle { font: inherit; font-size: 14px; color: var(--muted); background: none; border: 0; padding: 0; cursor: pointer; }
+  .toggle:hover { color: var(--ink); text-decoration: underline; }
+  .result a.open { font-size: 14px; color: var(--accent); text-decoration: none; font-weight: 600; }
+  .result a.open:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Paper Search</h1>
+  <span class="stats" id="stats">Loading…</span>
+</header>
+
+<div class="layout">
+  <aside>
+    <h2>Add papers</h2>
+    <label class="dropzone" id="dropzone">
+      <input type="file" id="file-input" accept="application/pdf,.pdf" multiple>
+      Drop PDFs here or <strong>click to choose</strong>
+    </label>
+    <div class="upload-status" id="upload-status"></div>
+
+    <ul class="paper-list" id="paper-list"></ul>
+  </aside>
+
+  <main>
+    <form class="search-row" id="search-form">
+      <input id="query" type="search" placeholder="Search your papers, e.g. how do small models learn from a larger expert?" autocomplete="off" autofocus>
+      <button id="search-btn" type="submit">Search</button>
+    </form>
+
+    <div class="modes" id="modes">
+      <label><input type="radio" name="mode" value="hybrid" checked>Hybrid</label>
+      <label><input type="radio" name="mode" value="semantic">AI (meaning)</label>
+      <label><input type="radio" name="mode" value="keyword">Keyword</label>
+    </div>
+    <p class="mode-hint" id="mode-hint"></p>
+
+    <div id="results"><p class="message">Results will appear here.</p></div>
+  </main>
+</div>
+
+<script>
+const HINTS = {
+  hybrid: "Combines keyword and AI search. The best all-round choice.",
+  semantic: "Finds passages with the same meaning, even when they use different words.",
+  keyword: "Finds exact words. Best for names, acronyms and specific terms.",
+};
+
+const $ = (id) => document.getElementById(id);
+
+// Escape text before putting it into HTML, so content from PDFs can't inject markup.
+function escapeHtml(s) {
+  return s.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+}
+
+// Common words that shouldn't be highlighted.
+const STOPWORDS = new Set("the and are for from that this with was were what which how does did can its into than then they them their there these those has have had not but you your our about when where who why will would should could also more most some any all each".split(" "));
+
+// The meaningful words in a query (3+ letters, not stopwords).
+function queryTerms(query) {
+  return (query.toLowerCase().match(/[a-z0-9]{3,}/g) || []).filter((w) => !STOPWORDS.has(w));
+}
+
+// Highlight query terms inside an already-escaped snippet.
+function highlight(html, terms) {
+  if (!terms.length) return html;
+  const pattern = new RegExp(`\\b(${terms.join("|")})\\w*`, "gi");
+  return html.replace(pattern, "<mark>$&</mark>");
+}
+
+// Pick the ~60-word window of a passage that contains the most query terms.
+// AI search can match on meaning with zero shared words; then we show the start.
+const WINDOW = 60;
+function bestSnippet(text, terms) {
+  const words = text.split(/\s+/);
+  if (words.length <= WINDOW) return text;
+  const isMatch = words.map((w) => {
+    const clean = w.toLowerCase().replace(/[^a-z0-9]/g, "");
+    return terms.some((t) => clean.startsWith(t)) ? 1 : 0;
+  });
+  let count = isMatch.slice(0, WINDOW).reduce((a, b) => a + b, 0);
+  let best = count, bestStart = 0;
+  for (let start = 1; start + WINDOW <= words.length; start++) {   // sliding window
+    count += isMatch[start + WINDOW - 1] - isMatch[start - 1];
+    if (count > best) { best = count; bestStart = start; }
+  }
+  const prefix = bestStart > 0 ? "… " : "";
+  const suffix = bestStart + WINDOW < words.length ? " …" : "";
+  return prefix + words.slice(bestStart, bestStart + WINDOW).join(" ") + suffix;
+}
+
+function toggleFull(button) {
+  const p = button.closest(".result").querySelector(".result-text");
+  const showingFull = p.dataset.full === "1";
+  p.innerHTML = showingFull ? p.dataset.snippetHtml : p.dataset.fullHtml;
+  p.dataset.full = showingFull ? "0" : "1";
+  button.textContent = showingFull ? "Show full passage" : "Show less";
+}
+
+function currentMode() {
+  return document.querySelector('input[name="mode"]:checked').value;
+}
+
+async function loadPapers() {
+  const res = await fetch("/api/papers");
+  const data = await res.json();
+  $("stats").textContent = `${data.papers.length} papers · ${data.total_chunks} passages indexed`;
+  $("paper-list").innerHTML = data.papers.map((p) => `
+    <li>
+      <a href="/papers/${encodeURIComponent(p.name)}" target="_blank" title="${escapeHtml(p.title)}">${escapeHtml(p.title)}</a>
+      <span class="count">${escapeHtml(p.name)} · ${p.chunks} passages</span>
+    </li>`).join("");
+}
+
+async function runSearch() {
+  const q = $("query").value.trim();
+  if (!q) return;
+  $("search-btn").disabled = true;
+  $("results").innerHTML = '<p class="message">Searching…</p>';
+  try {
+    const params = new URLSearchParams({ q, mode: currentMode(), k: 10 });
+    const res = await fetch(`/api/search?${params}`);
+    if (!res.ok) throw new Error((await res.json()).detail || res.statusText);
+    const data = await res.json();
+    if (!data.results.length) {
+      $("results").innerHTML = '<p class="message">No matches. Try different words or another search mode.</p>';
+      return;
+    }
+    const terms = queryTerms(q);
+    $("results").innerHTML = data.results.map((r, i) => {
+      const snippetHtml = highlight(escapeHtml(bestSnippet(r.text, terms)), terms);
+      const fullHtml = highlight(escapeHtml(r.text), terms);
+      const canExpand = snippetHtml !== fullHtml;
+      return `
+      <article class="result">
+        <div class="result-head">
+          <span class="result-title">${i + 1}. ${escapeHtml(r.title)}</span>
+          <span class="result-meta">page ${r.page} · score ${r.score.toFixed(3)}</span>
+        </div>
+        <div class="result-file">${escapeHtml(r.paper)}</div>
+        <p class="result-text" data-full="0" data-snippet-html="${escapeHtml(snippetHtml)}" data-full-html="${escapeHtml(fullHtml)}">${snippetHtml}</p>
+        <div class="result-actions">
+          <a class="open" href="/papers/${encodeURIComponent(r.paper)}#page=${r.page}" target="_blank">Open at page ${r.page} →</a>
+          ${canExpand ? '<button class="toggle" type="button" onclick="toggleFull(this)">Show full passage</button>' : ""}
+        </div>
+      </article>`;
+    }).join("");
+  } catch (err) {
+    $("results").innerHTML = `<p class="message">Search failed: ${escapeHtml(String(err.message || err))}</p>`;
+  } finally {
+    $("search-btn").disabled = false;
+  }
+}
+
+async function uploadFiles(fileList) {
+  const files = [...fileList].filter((f) => f.name.toLowerCase().endsWith(".pdf"));
+  const status = $("upload-status");
+  status.classList.remove("error");
+  if (!files.length) {
+    status.textContent = "Please choose PDF files.";
+    status.classList.add("error");
+    return;
+  }
+  status.textContent = `Uploading and indexing ${files.length} file(s)… this can take a minute.`;
+  const form = new FormData();
+  files.forEach((f) => form.append("files", f));
+  try {
+    const res = await fetch("/api/upload", { method: "POST", body: form });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || res.statusText);
+    status.textContent = "Added: " + data.added.map((a) => `${a.title} (${a.chunks} passages)`).join("; ");
+    await loadPapers();
+  } catch (err) {
+    status.textContent = String(err.message || err);
+    status.classList.add("error");
+  }
+}
+
+// Wire up the page.
+$("search-form").addEventListener("submit", (e) => { e.preventDefault(); runSearch(); });
+$("modes").addEventListener("change", () => {
+  $("mode-hint").textContent = HINTS[currentMode()];
+  if ($("query").value.trim()) runSearch();
+});
+$("file-input").addEventListener("change", (e) => uploadFiles(e.target.files));
+const dz = $("dropzone");
+dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("over"); });
+dz.addEventListener("dragleave", () => dz.classList.remove("over"));
+dz.addEventListener("drop", (e) => { e.preventDefault(); dz.classList.remove("over"); uploadFiles(e.dataTransfer.files); });
+
+$("mode-hint").textContent = HINTS.hybrid;
+loadPapers();
+</script>
+</body>
+</html>
