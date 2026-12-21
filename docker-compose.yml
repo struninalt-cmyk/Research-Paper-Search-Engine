@@ -6,7 +6,7 @@ services:
   search:
     build: .
     ports:
-      - "8000:8000"          # your computer's port 8000 -> the container's port 8000
+      - "8000:8000"          # computer's port 8000 -> the container's port 8000
     volumes:
       # Volumes connect folders on your computer to folders inside the container.
       # Your PDFs and saved embeddings stay on your computer, so they survive
